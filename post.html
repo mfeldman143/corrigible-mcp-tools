@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>When Tools Do the Thinking: Building Corrigible AI Agents with ADK, A2A, and Model Armor</title>
+    <style>
+        :root {
+            --text: #242424;
+            --text-secondary: #6b6b6b;
+            --bg: #ffffff;
+            --bg-code: #f6f8fa;
+            --border: #e6e6e6;
+            --accent: #1a8917;
+            --accent-light: #e8f5e9;
+            --link: #1a8917;
+            --highlight: #fff3cd;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Charter', 'Bitstream Charter', 'Times New Roman', serif;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.8;
+            font-size: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        article {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 40px 20px 100px;
+        }
+
+        /* Hero */
+        .hero {
+            margin-bottom: 48px;
+            padding-bottom: 32px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero h1 {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .hero .subtitle {
+            font-size: 22px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            font-style: italic;
+        }
+
+        .meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 24px;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .meta .author {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .meta .dot {
+            color: var(--text-secondary);
+        }
+
+        /* Headings */
+        h2 {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 56px;
+            margin-bottom: 16px;
+            letter-spacing: -0.3px;
+            line-height: 1.3;
+        }
+
+        h3 {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            margin-top: 40px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        h4 {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 32px;
+            margin-bottom: 8px;
+        }
+
+        /* Text */
+        p {
+            margin-bottom: 20px;
+        }
+
+        strong {
+            font-weight: 700;
+        }
+
+        em {
+            font-style: italic;
+        }
+
+        a {
+            color: var(--link);
+            text-decoration: underline;
+        }
+
+        /* Blockquote */
+        blockquote {
+            border-left: 3px solid var(--text);
+            padding-left: 20px;
+            margin: 32px 0;
+            font-style: italic;
+            color: var(--text);
+            font-size: 22px;
+            line-height: 1.6;
+        }
+
+        blockquote p {
+            margin-bottom: 0;
+        }
+
+        /* Code */
+        code {
+            font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
+            font-size: 16px;
+            background: var(--bg-code);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        pre {
+            background: var(--bg-code);
+            border-radius: 6px;
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 24px 0;
+            border: 1px solid var(--border);
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text);
+        }
+
+        /* Diagram / ASCII art */
+        .diagram {
+            background: var(--bg-code);
+            border-radius: 6px;
+            padding: 24px;
+            margin: 32px 0;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .diagram pre {
+            background: none;
+            border: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .diagram pre code {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 16px 0 20px 24px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 16px;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            font-weight: 600;
+            background: var(--bg-code);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Callout boxes */
+        .callout {
+            background: var(--accent-light);
+            border-left: 4px solid var(--accent);
+            padding: 20px 24px;
+            margin: 32px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .callout p {
+            margin-bottom: 0;
+            font-size: 18px;
+        }
+
+        .callout strong {
+            color: var(--accent);
+        }
+
+        .callout-warning {
+            background: var(--highlight);
+            border-left-color: #e6a700;
+        }
+
+        .callout-warning strong {
+            color: #856404;
+        }
+
+        /* Stats bar */
+        .stats {
+            display: flex;
+            gap: 32px;
+            padding: 24px 0;
+            margin: 32px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat .number {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+        }
+
+        .stat .label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Separator */
+        hr {
+            border: none;
+            text-align: center;
+            margin: 48px 0;
+        }
+
+        hr::before {
+            content: '...';
+            font-size: 28px;
+            letter-spacing: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Phase markers */
+        .phase {
+            display: inline-block;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            background: var(--accent-light);
+            padding: 4px 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        /* File path */
+        .filepath {
+            font-family: 'SF Mono', 'Menlo', monospace;
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* Image placeholder */
+        .figure {
+            margin: 40px 0;
+            text-align: center;
+        }
+
+        .figure img {
+            max-width: 100%;
+            border-radius: 6px;
+        }
+
+        .figure .caption {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+            font-style: italic;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 64px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        .footer a {
+            color: var(--accent);
+        }
+
+        /* Tag pills */
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 24px 0;
+        }
+
+        .tag {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 13px;
+            background: var(--bg-code);
+            color: var(--text-secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 720px) {
+            article {
+                padding: 24px 16px 60px;
+            }
+
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            .hero .subtitle {
+                font-size: 18px;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+
+            body {
+                font-size: 18px;
+            }
+
+            .stats {
+                flex-wrap: wrap;
+                gap: 16px;
+            }
+
+            pre code {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+<article>
+
+    <!-- HERO -->
+    <header class="hero">
+        <h1>When Tools Do the Thinking: Building Corrigible AI Agents with ADK, A2A, and Model Armor</h1>
+        <p class="subtitle">Evolving a Python library from framework-agnostic decorators to a first-class participant in the Google Cloud agentic ecosystem &mdash; zero breaking changes.</p>
+        <div class="meta">
+            <span class="author">Michael Feldman</span>
+            <span class="dot">&middot;</span>
+            <span>15 min read</span>
+            <span class="dot">&middot;</span>
+            <span>Mar 6, 2026</span>
+        </div>
+    </header>
+
+    <!-- INTRO -->
+    <p>MCP unlocked something remarkable: agents that can reach into databases, APIs, and infrastructure through a single universal protocol. The tooling has never been better.</p>
+
+    <p><strong>corrigible-mcp-tools</strong> explores the next question: what happens when the tools themselves become smarter about how they communicate?</p>
+
+    <p>The library started as four Python decorators &mdash; confidence signals, circuit breakers, audit trails, and human checkpoints. Framework-agnostic. Clean. Portable. But that portability came at a cost: it didn't speak the language of any particular ecosystem. When <a href="https://www.linkedin.com/in/ivan-nardini/">Ivan Nardini</a> is <a href="https://www.anthropic.com/webinars/agents-with-claude-on-vertex">building ADK agents with Claude on Vertex AI</a>, deploying to Vertex AI Agent Engine, and <a href="https://www.deeplearning.ai/short-courses/a2a-the-agent2agent-protocol/">teaching A2A with Andrew Ng</a>, "framework-agnostic" means "not my framework."</p>
+
+    <p>This post documents the refactor from v0.1 to v0.2: making corrigible-mcp-tools a first-class citizen of the Google Cloud agentic stack while keeping every existing import working.</p>
+
+    <div class="stats">
+        <div class="stat">
+            <span class="number">42</span>
+            <span class="label">Files</span>
+        </div>
+        <div class="stat">
+            <span class="number">27</span>
+            <span class="label">Tests Passing</span>
+        </div>
+        <div class="stat">
+            <span class="number">0</span>
+            <span class="label">Breaking Changes</span>
+        </div>
+        <div class="stat">
+            <span class="number">3</span>
+            <span class="label">Phases</span>
+        </div>
+    </div>
+
+    <hr>
+
+    <!-- THE THESIS -->
+    <h2>The Thesis: Tool-Layer Intelligence</h2>
+
+    <blockquote>
+        <p>When the tools are smart, the agents can be simple. Simple agents are agents that can actually be trusted in production.</p>
+    </blockquote>
+
+    <p>There are three places where intelligence can live in an agentic system:</p>
+
+    <ul>
+        <li><strong>The prompt layer</strong> &mdash; guidance through system instructions. Intent without enforcement.</li>
+        <li><strong>The orchestrator layer</strong> &mdash; structural decisions through graph routing and conditional edges.</li>
+        <li><strong>The tool layer</strong> &mdash; grounded in actual data. Confidence can be <em>measured</em>, not estimated. Contradictions can be <em>detected</em>, not guessed.</li>
+    </ul>
+
+    <p>The tool layer is where you have the evidence. It's where a vector search returns relevance scores, where a classification result either matches or contradicts existing data, where latency spikes tell you something went wrong. Corrigible-mcp-tools pushes intelligence to this boundary &mdash; four decorator patterns that enrich every tool response with signals the agent can act on.</p>
+
+    <div class="diagram">
+<pre><code>@my_checkpoint       &larr; Gate: invites human on big decisions
+@circuit_breaker     &larr; Halt: surfaces conflicts, doesn't resolve them
+@audited             &larr; Log: remembers alternatives considered
+@with_confidence     &larr; Signal: communicates uncertainty
+async def my_tool(): &larr; Your actual work
+    ...</code></pre>
+    </div>
+
+    <p>The result that reaches the agent is richer than what the raw tool produced. Each layer adds information. Nothing is removed.</p>
+
+    <hr>
+
+    <!-- THE BEFORE STATE -->
+    <h2>Before: v0.1.0 &mdash; Clean but Isolated</h2>
+
+    <p>The initial release had a flat module structure:</p>
+
+<pre><code>src/corrigible_mcp/
+    confidence.py        # @with_confidence
+    circuit_breaker.py   # @circuit_breaker
+    audit.py             # @audited + BigQueryAuditLogger
+    checkpoint.py        # @my_checkpoint
+    wrappers.py          # @corrigible (combined)</code></pre>
+
+    <p>It worked. All 15 tests passed. The decorators composed cleanly. But relative to the Google Cloud agentic ecosystem, there were gaps:</p>
+
+    <ul>
+        <li>No ADK integration (<a href="https://www.anthropic.com/webinars/agents-with-claude-on-vertex">Ivan's primary framework</a>)</li>
+        <li>No A2A protocol awareness (<a href="https://www.deeplearning.ai/short-courses/a2a-the-agent2agent-protocol/">agent-to-agent confidence propagation</a>)</li>
+        <li>No <a href="https://cloud.google.com/blog/products/identity-security/how-model-armor-can-help-protect-your-ai-apps">Model Armor</a> complementarity (content-layer defense)</li>
+        <li>No Firestore audit backend (matches Vertex AI patterns)</li>
+        <li>LangGraph was the only orchestrator example</li>
+    </ul>
+
+    <hr>
+
+    <!-- PHASE 1 -->
+    <h2>Phase 1: Extract Core and Backends</h2>
+    <span class="phase">Non-Breaking</span>
+
+    <p>The first move: restructure without breaking anything. Extract the four core patterns into a <code>core/</code> package. Pull <code>BigQueryAuditLogger</code> into a <code>backends/</code> package. Add <code>FirestoreAuditLogger</code> as the lightweight alternative.</p>
+
+<pre><code>src/corrigible_mcp/
+    core/                    # Canonical pattern implementations
+        confidence.py
+        circuit_breaker.py
+        audit.py             # Core audit (no BQ dependency)
+        checkpoint.py
+        wrappers.py
+    backends/                # Pluggable storage
+        bigquery.py          # Extracted from audit.py
+        firestore.py         # NEW: local-first audit
+    __init__.py              # Re-exports everything</code></pre>
+
+    <p>The key constraint: <strong>every existing import must continue to work.</strong> Someone who wrote <code>from corrigible_mcp.confidence import with_confidence</code> in v0.1 should never notice the change.</p>
+
+    <p>The solution is compatibility shims. The old flat modules become thin re-exports:</p>
+
+    <span class="filepath">src/corrigible_mcp/confidence.py (now a shim)</span>
+<pre><code>"""Backward-compatible re-export.
+Canonical location: corrigible_mcp.core.confidence"""
+from corrigible_mcp.core.confidence import *
+from corrigible_mcp.core.confidence import (
+    with_confidence, ConfidenceSignal,
+    ConfidenceLevel, ConfidenceConfig,
+    compute_confidence,
+)</code></pre>
+
+    <p>The top-level <code>__init__.py</code> imports from the new <code>core</code> locations. The shims import from the same places. Everyone resolves to the same module globals &mdash; including <code>set_audit_logger()</code> and <code>set_checkpoint_handler()</code>, which mutate module-level state.</p>
+
+    <h3>FirestoreAuditLogger: Local-First Audit</h3>
+
+    <p>Ivan deploys to Vertex AI Agent Engine, which uses Firestore for session state. A Firestore audit logger means the corrigible audit trail lives alongside the agent's existing state &mdash; no new infrastructure.</p>
+
+    <span class="filepath">src/corrigible_mcp/backends/firestore.py</span>
+<pre><code>class FirestoreAuditLogger(AuditLogger):
+    def __init__(
+        self,
+        project: str,
+        collection: str = "tool_audit_log",
+        database: str = "(default)",
+    ):
+        self.project = project
+        self.collection = collection
+        self.database = database
+        self._client = None
+
+    def _get_client(self):
+        if self._client is None:
+            from google.cloud import firestore
+            self._client = firestore.AsyncClient(
+                project=self.project,
+                database=self.database,
+            )
+        return self._client
+
+    async def log(self, entry: AuditEntry) -> None:
+        client = self._get_client()
+        doc_ref = client.collection(self.collection) \
+                        .document(entry.entry_id)
+        await doc_ref.set(entry.to_dict())
+
+    async def query(self, tool_name=None, limit=100):
+        client = self._get_client()
+        query = client.collection(self.collection)
+        if tool_name:
+            query = query.where("tool_name", "==", tool_name)
+        query = query.order_by("timestamp",
+                    direction="DESCENDING").limit(limit)
+        docs = await query.get()
+        return [doc.to_dict() for doc in docs]</code></pre>
+
+    <p>Lazy client initialization means the module can be imported without <code>google-cloud-firestore</code> installed. The dependency is only required at runtime, when you actually log.</p>
+
+    <div class="callout">
+        <p><strong>Result:</strong> 15 original tests pass. Zero import changes needed in existing code. Firestore backend ready for Vertex AI deployments.</p>
+    </div>
+
+    <hr>
+
+    <!-- PHASE 2 -->
+    <h2>Phase 2: Integrations &mdash; ADK, A2A, Model Armor</h2>
+    <span class="phase">Additive</span>
+
+    <p>Phase 2 is entirely new files. Nothing existing changes. Five integration modules and four example directories.</p>
+
+    <h3>ADK: First-Class Tool Registration</h3>
+
+    <p>The <code>@adk_tool</code> decorator feels native to anyone who's built ADK agents. One line of configuration, and your function gets confidence signals, audit logging, circuit breakers, and consequence-based checkpoints &mdash; automatically composed in the right order.</p>
+
+    <span class="filepath">src/corrigible_mcp/integrations/adk.py</span>
+<pre><code>@adk_tool(
+    name="search_documents",
+    consequence=ConsequenceLevel.LOW,
+    confidence_config=ConfidenceConfig(
+        method_name="vertex_search"
+    ),
+)
+async def search_documents(query: str) -> dict:
+    """Search enterprise documents via Vertex AI Search."""
+    results = await vertex_search(query)
+    return {
+        "result": results,
+        "_relevance_scores": [r["relevance"]
+                              for r in results],
+    }</code></pre>
+
+    <p>Under the hood, <code>CorrigibleTool</code> stacks the decorators in the correct order. If ADK is installed, it proxies to a real <code>google.adk.Tool</code>. If not, it exposes <code>.name</code>, <code>.func</code>, and <code>.description</code> for manual registration.</p>
+
+<pre><code>class CorrigibleTool:
+    def __init__(self, name, func, *,
+                 consequence=ConsequenceLevel.LOW,
+                 confidence_config=None,
+                 halt_on_contradiction=False,
+                 log_alternatives=True,
+                 description=""):
+        # Stack the corrigible decorators onto func
+        wrapped = with_confidence(func,
+                    config=confidence_config)
+        wrapped = audited(wrapped,
+                    log_alternatives=log_alternatives)
+
+        if halt_on_contradiction:
+            wrapped = circuit_breaker(wrapped,
+                policy=EscalationPolicy.HALT_ON_CONTRADICTION)
+
+        if consequence >= ConsequenceLevel.HIGH:
+            wrapped = my_checkpoint(wrapped,
+                level=consequence,
+                description=description or f"Execute {name}")
+
+        self.name = name
+        self.func = wrapped
+        self.consequence = consequence</code></pre>
+
+    <p>The <code>CorrigibleToolRouter</code> adds confidence-aware dispatch. When a tool returns LOW confidence, the router annotates the result with an advisory &mdash; connecting to the observation that multi-step workflows break silently without error signals.</p>
+
+    <h3>A2A: Confidence Propagation Across Agent Boundaries</h3>
+
+    <p>This is the novel contribution. Nobody else is talking about confidence signals crossing A2A boundaries.</p>
+
+    <p><a href="https://www.deeplearning.ai/short-courses/a2a-the-agent2agent-protocol/">A2A</a> defines <em>how</em> agents communicate. It does not define <em>what signals they should carry</em>. When Agent A delegates to Agent B, the response is structurally complete but semantically thin. Agent A knows the task completed, but not how much to trust the result.</p>
+
+    <span class="filepath">src/corrigible_mcp/integrations/a2a.py</span>
+<pre><code>@dataclass
+class A2AConfidenceMetadata:
+    """Extension to A2A task result that carries
+    confidence from responding agent to requesting agent."""
+
+    confidence_score: float
+    confidence_level: str    # HIGH / MODERATE / LOW
+    confidence_method: str   # how confidence was computed
+    confidence_basis: str    # human-readable explanation
+    circuit_state: str = "CLOSED"
+    tools_used: int = 0
+    escalations: int = 0</code></pre>
+
+    <p>The responding agent wraps its result:</p>
+
+<pre><code>def wrap_a2a_response(task_result, confidence_metadata):
+    return {
+        **task_result,
+        "metadata": {
+            "corrigible": asdict(confidence_metadata),
+        },
+    }</code></pre>
+
+    <p>The requesting agent reads it:</p>
+
+<pre><code>confidence = read_a2a_confidence(a2a_response)
+
+if confidence.confidence_level == "HIGH":
+    synthesize(results)
+elif confidence.confidence_level == "MODERATE":
+    synthesize_with_caveats(results)
+else:
+    if confidence.escalations > 0:
+        escalate_to_human()
+    else:
+        request_re_search()</code></pre>
+
+    <p>Agents can also advertise their capabilities through Agent Card extensions:</p>
+
+<pre><code>{
+  "name": "research-agent",
+  "extensions": {
+    "corrigible": {
+      "provides_confidence": true,
+      "supports_circuit_breakers": true,
+      "max_consequence_level": "LOW",
+      "audit_trail_available": true
+    }
+  }
+}</code></pre>
+
+    <p>The pattern is clean: Agent B's tools compute confidence (tool-layer intelligence). Agent B propagates that confidence across the A2A boundary (protocol extension). Agent A reads the confidence and routes accordingly (orchestration logic). Three layers, working together.</p>
+
+    <div class="diagram">
+<pre><code>Research Agent                    Synthesis Agent
+     &boxv;                                &boxv;
+     &boxv;  search with @adk_tool         &boxv;
+     &boxv;  (confidence signals)          &boxv;
+     &boxv;                                &boxv;
+     &boxv;&larr;&horbar;&horbar; A2A task request &horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxv;
+     &boxv;                                &boxv;
+     &boxv;  wrap_a2a_response()           &boxv;
+     &boxv;&horbar;&horbar; response + metadata &horbar;&horbar;&horbar;&horbar;&horbar;&rarr;&boxv;
+     &boxv;                                &boxv;
+     &boxv;                    read_a2a_confidence()
+     &boxv;                    route based on level</code></pre>
+    </div>
+
+    <h3>Model Armor: The Content Layer Complement</h3>
+
+    <p><a href="https://cloud.google.com/blog/products/identity-security/how-model-armor-can-help-protect-your-ai-apps">Model Armor</a> screens GenAI I/O for prompt injection and content policy violations. Corrigible wrappers screen tool responses for confidence, contradictions, and consequence. They're complementary &mdash; and showing them together in a unified diagram makes both more valuable. Google Cloud has already documented <a href="https://docs.cloud.google.com/model-armor/model-armor-mcp-google-cloud-integration">Model Armor's integration with MCP servers</a>, which makes the composition pattern here a natural extension.</p>
+
+    <span class="filepath">src/corrigible_mcp/integrations/model_armor.py</span>
+<pre><code>@with_model_armor_check(armor_client)    # Content layer
+@my_checkpoint(level=HIGH)               # Human gate
+@circuit_breaker(HALT_ON_CONTRADICTION)  # Conflict detection
+@audited(log_alternatives=True)          # Provenance
+@with_confidence                         # Uncertainty signal
+async def my_tool(...):                  # Tool execution
+    ...                                  # IAM at infra</code></pre>
+
+    <p>The decorator runs Model Armor sanitization <em>before</em> the corrigible stack. If injection is detected, the tool call never executes. If it passes, the full corrigible pipeline runs normally.</p>
+
+<pre><code>def with_model_armor_check(armor_client,
+                           block_on_injection=True):
+    def decorator(func):
+        @functools.wraps(func)
+        async def wrapper(*args, **kwargs):
+            input_text = (kwargs.get("text")
+                         or kwargs.get("query")
+                         or str(args[0]) if args else "")
+
+            response = armor_client.sanitize_user_prompt(
+                name="projects/-/locations/-/templates/-",
+                user_prompt_data={"text": input_text},
+            )
+
+            if hasattr(response, "sanitization_result"):
+                result = response.sanitization_result
+                if result.filter_match_state == "MATCH_FOUND":
+                    if block_on_injection:
+                        return {
+                            "blocked": True,
+                            "reason": "model_armor_injection_detected",
+                        }
+
+            return await func(*args, **kwargs)
+        return wrapper
+    return decorator</code></pre>
+
+    <hr>
+
+    <!-- THE FOUR-LAYER ARCHITECTURE -->
+    <h2>The Four-Layer Architecture</h2>
+
+    <p>With Model Armor in the picture, the defense model goes from three layers to four:</p>
+
+    <div class="diagram">
+<pre><code>&boxdr;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxdl;
+&boxv;  Agent Guidance: System Prompts  &boxv;  suggestions &middot; intent
+&boxvr;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxvl;
+&boxv;  Content Defense: Model Armor    &boxv;  prompt injection &middot; content policy
+&boxvr;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxvl;
+&boxv;  Tool Intelligence: corrigible   &boxv;  confidence &middot; circuit breakers &middot;
+&boxv;  -mcp-tools                      &boxv;  audit &middot; checkpoints
+&boxvr;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxvl;
+&boxv;  Infrastructure: IAM Service     &boxv;  un-bypassable &middot; permissions
+&boxv;  Accounts                        &boxv;
+&boxur;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&horbar;&boxul;</code></pre>
+    </div>
+
+    <p>Each layer has a different character:</p>
+
+    <ul>
+        <li><strong>Infrastructure</strong> (IAM) is structural &mdash; it defines what's possible. Un-bypassable.</li>
+        <li><strong>Tool Intelligence</strong> (corrigible-mcp-tools) is evidential &mdash; it communicates what's observed.</li>
+        <li><strong>Content Defense</strong> (Model Armor) is protective &mdash; it screens for prompt injection and policy violations.</li>
+        <li><strong>Agent Guidance</strong> (prompts) is intentional &mdash; it shapes behavior through suggestion.</li>
+    </ul>
+
+    <p>Three people, four layers, one diagram. IAM enforces permissions &mdash; as <a href="https://www.linkedin.com/in/iromin/">Romin Irani</a> details in his <a href="https://medium.com/google-cloud/securing-ai-agents-when-using-google-managed-mcp-servers-a-defense-in-depth-guide-6575f4e62f29">Defense-in-Depth Guide</a>. Model Armor screens content. Corrigible patterns add tool-layer intelligence. System prompts guide intent. They compose.</p>
+
+    <hr>
+
+    <!-- PHASE 3 -->
+    <h2>Phase 3: Documentation and Configuration</h2>
+    <span class="phase">Additive</span>
+
+    <p>Updated <code>pyproject.toml</code> with proper optional dependencies for the new ecosystem:</p>
+
+<pre><code>[project.optional-dependencies]
+adk = ["google-adk>=0.1",
+       "google-cloud-aiplatform>=1.50"]
+a2a = ["google-adk>=0.1"]
+firestore = ["google-cloud-firestore>=2.16"]
+bigquery = ["google-cloud-bigquery>=3.20"]
+model-armor = ["google-cloud-modelarmor>=0.1"]
+langgraph = ["langgraph>=0.2"]
+all = [
+    "google-adk>=0.1",
+    "google-cloud-aiplatform>=1.50",
+    "google-cloud-firestore>=2.16",
+    "google-cloud-bigquery>=3.20",
+    "google-cloud-modelarmor>=0.1",
+    "langgraph>=0.2",
+]</code></pre>
+
+    <p>Created <code>docs/ADK_GUIDE.md</code> covering <code>CorrigibleTool</code>, <code>@adk_tool</code>, the tool router, Firestore audit, and Claude on Vertex AI configuration. Created <code>docs/A2A_GUIDE.md</code> covering confidence metadata, Agent Card extensions, and multi-agent propagation patterns.</p>
+
+    <hr>
+
+    <!-- WHAT WE BUILT -->
+    <h2>The Full Picture</h2>
+
+    <p>Here's what v0.2.0 looks like:</p>
+
+<pre><code>corrigible-mcp-tools/
+  src/corrigible_mcp/
+    core/                     # Four core patterns
+      confidence.py
+      circuit_breaker.py
+      audit.py
+      checkpoint.py
+      wrappers.py
+    integrations/             # Framework adapters
+      adk.py                  # CorrigibleTool, @adk_tool
+      a2a.py                  # A2A confidence propagation
+      model_armor.py          # Layered defense
+      langgraph.py            # Graph routing helpers
+      claude_sdk.py           # Claude tool definitions
+    backends/                 # Pluggable audit storage
+      bigquery.py
+      firestore.py
+  examples/
+    adk_agent/                # Full ADK agent example
+    a2a_multi_agent/          # Multi-agent confidence
+    claude_vertex/            # Claude on Vertex AI
+    local_inference/          # Open model support
+    bigquery_tool.py          # (existing)
+    langgraph_pipeline.py     # (existing)
+  docs/
+    ARCHITECTURE.md           # Updated four-layer diagram
+    ADK_GUIDE.md              # NEW
+    A2A_GUIDE.md              # NEW
+    PATTERNS.md               # (existing)
+    WHY.md                    # (existing)
+  tests/
+    test_confidence.py        # 4 tests (existing)
+    test_circuit_breaker.py   # 4 tests (existing)
+    test_audit.py             # 3 tests (existing)
+    test_checkpoint.py        # 4 tests (existing)
+    test_adk.py               # 4 tests (NEW)
+    test_a2a.py               # 5 tests (NEW)
+    test_model_armor.py       # 3 tests (NEW)</code></pre>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>v0.1.0</th>
+                <th>v0.2.0</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Files</td>
+                <td>22</td>
+                <td>42</td>
+            </tr>
+            <tr>
+                <td>Tests</td>
+                <td>15</td>
+                <td>27</td>
+            </tr>
+            <tr>
+                <td>Integration modules</td>
+                <td>0</td>
+                <td>5</td>
+            </tr>
+            <tr>
+                <td>Audit backends</td>
+                <td>1 (BigQuery)</td>
+                <td>2 (+ Firestore)</td>
+            </tr>
+            <tr>
+                <td>Example scenarios</td>
+                <td>3</td>
+                <td>7</td>
+            </tr>
+            <tr>
+                <td>Breaking changes</td>
+                <td>&mdash;</td>
+                <td>0</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <hr>
+
+    <!-- PERFORMANCE -->
+    <h2>Performance: The Wrappers Are Noise</h2>
+
+    <p>This matters. If the wrappers add meaningful latency, they're a hard sell. Here's the overhead:</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Wrapper</th>
+                <th>Overhead</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>@with_confidence</code></td>
+                <td>~0.1ms</td>
+                <td>Computation on existing data</td>
+            </tr>
+            <tr>
+                <td><code>@circuit_breaker</code></td>
+                <td>~0.05ms</td>
+                <td>State check + annotation</td>
+            </tr>
+            <tr>
+                <td><code>@audited</code> (in-memory)</td>
+                <td>~0.1ms</td>
+                <td>List append</td>
+            </tr>
+            <tr>
+                <td><code>@audited</code> (Firestore)</td>
+                <td>~20&ndash;100ms</td>
+                <td>Async write</td>
+            </tr>
+            <tr>
+                <td><code>@my_checkpoint</code> (LOW)</td>
+                <td>~0ms</td>
+                <td>Passthrough</td>
+            </tr>
+            <tr>
+                <td><code>@corrigible</code> (all four)</td>
+                <td>~0.3ms</td>
+                <td>+ audit backend latency</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p>For context: a typical BigQuery query takes 100&ndash;500ms. A typical LLM call takes 500&ndash;5000ms. The wrapper overhead is noise in comparison. You're adding <em>information</em>, not latency.</p>
+
+    <hr>
+
+    <!-- WHY IT MATTERS -->
+    <h2>Why This Matters for the Collaboration</h2>
+
+    <p>The refactor isn't just architectural hygiene. Every new module maps to a specific piece of Ivan's ecosystem:</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Ivan's Content</th>
+                <th>corrigible-mcp-tools Feature</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><a href="https://www.anthropic.com/webinars/agents-with-claude-on-vertex">Claude on Vertex AI series</a></td>
+                <td><code>examples/adk_agent/</code> with Claude on Vertex</td>
+            </tr>
+            <tr>
+                <td><a href="https://www.deeplearning.ai/short-courses/a2a-the-agent2agent-protocol/">A2A course with Andrew Ng</a></td>
+                <td><code>integrations/a2a.py</code> + confidence propagation</td>
+            </tr>
+            <tr>
+                <td><a href="https://cloud.google.com/blog/products/identity-security/how-model-armor-can-help-protect-your-ai-apps">Model Armor</a></td>
+                <td><code>integrations/model_armor.py</code> + four-layer diagram</td>
+            </tr>
+            <tr>
+                <td>Stanford reasoning failures</td>
+                <td>Circuit breakers that catch silent failures</td>
+            </tr>
+            <tr>
+                <td>llmfit / open model focus</td>
+                <td><code>examples/local_inference/</code> with LFM2</td>
+            </tr>
+            <tr>
+                <td><a href="https://medium.com/google-cloud/securing-ai-agents-when-using-google-managed-mcp-servers-a-defense-in-depth-guide-6575f4e62f29">Romin's defense-in-depth guide</a></td>
+                <td>IAM layer in the architecture diagram</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p>The repo becomes a natural next session in the Claude on Vertex AI series: <em>"Sessions 1&ndash;3 covered building and deploying agents. Session 4: making them trustworthy with tool-layer intelligence."</em></p>
+
+    <hr>
+
+    <!-- WHAT I LEARNED -->
+    <h2>Implementation Notes</h2>
+
+    <h3>The Shim Pattern for Non-Breaking Restructures</h3>
+
+    <p>The most important decision in Phase 1 was keeping the old module files as re-export shims. Python functions carry a reference to their defining module's globals via <code>__globals__</code>. This means <code>set_audit_logger()</code> imported via the shim still modifies the same <code>_default_logger</code> used by the <code>audited</code> decorator in <code>core.audit</code>. Module-level state isn't split &mdash; it's shared.</p>
+
+    <h3>Lazy Imports for Optional Dependencies</h3>
+
+    <p>Both <code>BigQueryAuditLogger</code> and <code>FirestoreAuditLogger</code> use lazy client initialization. The <code>from google.cloud import bigquery</code> happens inside <code>_get_client()</code>, not at module level. This means the class definitions can be imported and even instantiated without the Google Cloud SDKs installed. The import only fails when you actually try to <em>use</em> the client &mdash; which is the right place to fail.</p>
+
+    <h3>The ADK Proxy Pattern</h3>
+
+    <p><code>CorrigibleTool</code> tries to instantiate a real <code>google.adk.Tool</code> in its constructor. If ADK isn't installed, it gracefully degrades to exposing <code>.name</code> and <code>.func</code> directly. The <code>__getattr__</code> proxy forwards unknown attribute access to the underlying ADK Tool when available. This means the same code works in both ADK and non-ADK environments.</p>
+
+    <h3>Testing Integrations Without Cloud Dependencies</h3>
+
+    <p>All 27 tests run without any Google Cloud SDK installed. The Model Armor tests use <code>unittest.mock.MagicMock</code> to simulate the armor client. The ADK tests exercise <code>CorrigibleTool</code> in its degraded (no-ADK) mode. The A2A tests verify the dataclass serialization roundtrip. No network calls, no credentials, no flaky CI.</p>
+
+    <hr>
+
+    <!-- CLOSING -->
+    <h2>What's Next</h2>
+
+    <p>The refactor is done. The repo is ready. What comes next depends on the conversation:</p>
+
+    <ul>
+        <li><strong>Confidence calibration loops</strong> &mdash; learning from downstream outcomes to improve confidence scores over time</li>
+        <li><strong>Cross-tool confidence aggregation</strong> &mdash; combining signals from multiple tools into a composite confidence</li>
+        <li><strong>Circuit breaker networks</strong> &mdash; propagating circuit state across tool dependencies</li>
+        <li><strong>Earned autonomy</strong> &mdash; starting at <code>ConsequenceLevel.HIGH</code> and dialing down as trust builds from successful audit trails</li>
+    </ul>
+
+    <blockquote>
+        <p>This is early-stage work. The best insights come from production.</p>
+    </blockquote>
+
+    <div class="tags">
+        <span class="tag">MCP</span>
+        <span class="tag">Agentic AI</span>
+        <span class="tag">Google ADK</span>
+        <span class="tag">A2A Protocol</span>
+        <span class="tag">Model Armor</span>
+        <span class="tag">Vertex AI</span>
+        <span class="tag">Corrigibility</span>
+        <span class="tag">Python</span>
+        <span class="tag">Defense in Depth</span>
+    </div>
+
+    <h2>References</h2>
+
+    <ul>
+        <li><strong>Romin Irani</strong> &mdash; <a href="https://medium.com/google-cloud/securing-ai-agents-when-using-google-managed-mcp-servers-a-defense-in-depth-guide-6575f4e62f29">Securing AI Agents: A Defense-in-Depth Guide</a> &mdash; The three-layer IAM security model that forms the foundation layer of our architecture diagram.</li>
+        <li><strong>Romin Irani</strong> &mdash; <a href="https://medium.com/google-cloud/google-mcp-servers-tutorial-series-3f48dd21e99f">Google MCP Servers Tutorial Series</a> &mdash; Comprehensive guide to building with Google's managed MCP infrastructure, including the <a href="https://medium.com/google-cloud/tutorial-mcp-toolbox-for-databases-exposing-big-query-datasets-9321f0064f4e">MCP Toolbox for Databases</a> tutorial that inspired our BigQuery examples.</li>
+        <li><strong>Ivan Nardini &amp; Andrew Ng</strong> &mdash; <a href="https://www.deeplearning.ai/short-courses/a2a-the-agent2agent-protocol/">A2A: The Agent2Agent Protocol</a> (DeepLearning.AI) &mdash; The A2A course that defines how agents discover and delegate. Our A2A confidence propagation extends this with structured trust signals.</li>
+        <li><strong>Ivan Nardini &amp; Anthropic</strong> &mdash; <a href="https://www.anthropic.com/webinars/agents-with-claude-on-vertex">Building Agents with Claude on Vertex AI</a> &amp; <a href="https://www.anthropic.com/webinars/claude-on-vertex-ai">Advanced Agent Capabilities</a> &mdash; The Claude on Vertex AI webinar series covering ADK, MCP, and A2A integration.</li>
+        <li><strong>Google Cloud</strong> &mdash; <a href="https://cloud.google.com/blog/products/identity-security/how-model-armor-can-help-protect-your-ai-apps">How Model Armor Can Help Protect Your AI Apps</a> &mdash; Model Armor's content-layer defense, complementing our tool-layer intelligence. See also: <a href="https://docs.cloud.google.com/model-armor/model-armor-mcp-google-cloud-integration">Model Armor + MCP integration docs</a>.</li>
+    </ul>
+
+    <div class="footer">
+        <p><strong>corrigible-mcp-tools</strong> is open source under Apache 2.0.<br>
+        <a href="https://github.com/mfeldman143/corrigible-mcp-tools">github.com/mfeldman143/corrigible-mcp-tools</a></p>
+    </div>
+
+</article>
+</body>
+</html>

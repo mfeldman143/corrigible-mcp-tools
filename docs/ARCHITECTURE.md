@@ -193,28 +193,45 @@ A useful mental model for where different types of intelligence live:
 
 ```text
 ┌──────────────────────────────────┐
-│  Layer 1: Infrastructure         │  IAM roles, network policies,
-│  (GCP IAM, Cloud Run SAs)        │  service account permissions.
-│                                  │  The foundation.
+│  Agent Guidance: System Prompts  │  suggestions · intent
 ├──────────────────────────────────┤
-│  Layer 2: Tool Intelligence      │  Confidence signals, circuit
-│  (corrigible-mcp-tools)          │  breakers, audit trails,
-│                                  │  human checkpoints.
+│  Content Defense: Model Armor    │  prompt injection · content policy
 ├──────────────────────────────────┤
-│  Layer 3: Orchestration Logic    │  Graph routing, conditional
-│  (LangGraph, ADK)                │  edges, retry policies.
+│  Tool Intelligence: corrigible   │  confidence · circuit breakers ·
+│  -mcp-tools                      │  audit · checkpoints
 ├──────────────────────────────────┤
-│  Layer 4: Agent Guidance         │  System prompts, tool
-│  (Prompts, descriptions)         │  descriptions, persona.
+│  Infrastructure: IAM Service     │  un-bypassable · permissions
+│  Accounts                        │
 └──────────────────────────────────┘
 ```
 
-Each layer has a different character. Infrastructure is structural —
-it defines what's possible. Tool intelligence is evidential — it
-communicates what's observed. Orchestration is decisional — it chooses
-paths. Agent guidance is intentional — it shapes behavior.
+Four layers, each with a different character:
 
-All four contribute. They're strongest in combination.
+- **Infrastructure** (IAM) is structural — it defines what's possible.
+  Un-bypassable. The foundation.
+- **Tool Intelligence** (corrigible-mcp-tools) is evidential — it
+  communicates what's observed. Confidence, contradictions, provenance.
+- **Content Defense** (Model Armor) is protective — it screens GenAI
+  I/O for prompt injection and content policy violations. Sits between
+  the tool layer and the agent's reasoning.
+- **Agent Guidance** (prompts) is intentional — it shapes behavior
+  through suggestions and instructions.
+
+All four contribute. They're strongest in combination. See
+[`integrations/model_armor.py`](../src/corrigible_mcp/integrations/model_armor.py)
+for composing Model Armor with corrigible wrappers.
+
+### Defense-in-Depth Composition
+
+```python
+@with_model_armor_check(armor_client)    # Content layer (Model Armor)
+@my_checkpoint(level=HIGH)               # Human gate
+@circuit_breaker(HALT_ON_CONTRADICTION)  # Conflict detection
+@audited(log_alternatives=True)          # Provenance
+@with_confidence                         # Uncertainty signal
+async def my_tool(...):                  # Tool execution
+    ...                                  # IAM enforces at infra level
+```
 
 ## Performance
 

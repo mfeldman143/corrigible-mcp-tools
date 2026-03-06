@@ -1,12 +1,12 @@
 [project]
 name = "corrigible-mcp-tools"
-version = "0.1.0"
-description = "Corrigibility wrappers for MCP tool layers — confidence, circuit breakers, audit provenance, checkpoints."
+version = "0.2.0"
+description = "Corrigibility wrappers for MCP tool layers — confidence, circuit breakers, audit provenance, checkpoints. First-class ADK, A2A, and Model Armor integration."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [{name = "Michael Feldman", email = "mike@nanonanollc.com"}]
-keywords = ["mcp", "agentic-ai", "corrigibility", "bigquery", "langgraph"]
+keywords = ["mcp", "agentic-ai", "corrigibility", "bigquery", "langgraph", "adk", "a2a", "model-armor", "vertex-ai"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -21,10 +21,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+adk = ["google-adk>=0.1", "google-cloud-aiplatform>=1.50"]
+a2a = ["google-adk>=0.1"]
+firestore = ["google-cloud-firestore>=2.16"]
 bigquery = ["google-cloud-bigquery>=3.20"]
+model-armor = ["google-cloud-modelarmor>=0.1"]
 langgraph = ["langgraph>=0.2"]
-adk = ["google-adk>=0.1"]
-all = ["google-cloud-bigquery>=3.20", "langgraph>=0.2", "google-adk>=0.1"]
+all = [
+    "google-adk>=0.1",
+    "google-cloud-aiplatform>=1.50",
+    "google-cloud-firestore>=2.16",
+    "google-cloud-bigquery>=3.20",
+    "google-cloud-modelarmor>=0.1",
+    "langgraph>=0.2",
+]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 
 [build-system]

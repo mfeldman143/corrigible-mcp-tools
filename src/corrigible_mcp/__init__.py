@@ -17,50 +17,73 @@ Usage:
     from corrigible_mcp import corrigible  # all four combined
 """
 
-from corrigible_mcp.confidence import (
+# Core patterns
+from corrigible_mcp.core import (
     with_confidence,
     ConfidenceSignal,
     ConfidenceLevel,
     ConfidenceConfig,
-)
-from corrigible_mcp.circuit_breaker import (
+    compute_confidence,
     circuit_breaker,
     EscalationPolicy,
     CircuitState,
     CircuitOpenError,
-)
-from corrigible_mcp.audit import (
+    CircuitBreakerConfig,
+    CircuitBreakerState,
     audited,
     AuditEntry,
+    AuditAlternative,
     AuditLogger,
-    BigQueryAuditLogger,
     InMemoryAuditLogger,
     set_audit_logger,
-)
-from corrigible_mcp.checkpoint import (
+    get_audit_logger,
     my_checkpoint,
     ConsequenceLevel,
     CheckpointHandler,
+    CheckpointRequest,
+    CheckpointDecision,
+    CheckpointRejectedError,
     ConsoleCheckpointHandler,
     WebhookCheckpointHandler,
     set_checkpoint_handler,
+    get_checkpoint_handler,
+    corrigible,
 )
-from corrigible_mcp.wrappers import corrigible
+
+# Backends — imported eagerly for backward compatibility
+# (BigQueryAuditLogger was previously in corrigible_mcp.audit)
+from corrigible_mcp.backends.bigquery import BigQueryAuditLogger
+from corrigible_mcp.backends.firestore import FirestoreAuditLogger
+
+# Integrations (new in v0.2)
+from corrigible_mcp.integrations.adk import CorrigibleTool, adk_tool
+from corrigible_mcp.integrations.a2a import (
+    A2AConfidenceMetadata, A2AAgentCardExtension,
+    wrap_a2a_response, read_a2a_confidence,
+)
 
 __all__ = [
     # Confidence
-    "with_confidence", "ConfidenceSignal", "ConfidenceLevel", "ConfidenceConfig",
+    "with_confidence", "ConfidenceSignal", "ConfidenceLevel",
+    "ConfidenceConfig", "compute_confidence",
     # Circuit breaker
-    "circuit_breaker", "EscalationPolicy", "CircuitState", "CircuitOpenError",
+    "circuit_breaker", "EscalationPolicy", "CircuitState",
+    "CircuitOpenError", "CircuitBreakerConfig", "CircuitBreakerState",
     # Audit
-    "audited", "AuditEntry", "AuditLogger",
-    "BigQueryAuditLogger", "InMemoryAuditLogger", "set_audit_logger",
+    "audited", "AuditEntry", "AuditAlternative", "AuditLogger",
+    "InMemoryAuditLogger", "set_audit_logger", "get_audit_logger",
+    "BigQueryAuditLogger", "FirestoreAuditLogger",
     # Checkpoint
     "my_checkpoint", "ConsequenceLevel", "CheckpointHandler",
-    "ConsoleCheckpointHandler", "WebhookCheckpointHandler", "set_checkpoint_handler",
+    "CheckpointRequest", "CheckpointDecision", "CheckpointRejectedError",
+    "ConsoleCheckpointHandler", "WebhookCheckpointHandler",
+    "set_checkpoint_handler", "get_checkpoint_handler",
     # Combined
     "corrigible",
+    # Integrations
+    "CorrigibleTool", "adk_tool",
+    "A2AConfidenceMetadata", "A2AAgentCardExtension",
+    "wrap_a2a_response", "read_a2a_confidence",
 ]
 
-__version__ = "0.1.0"
-
+__version__ = "0.2.0"

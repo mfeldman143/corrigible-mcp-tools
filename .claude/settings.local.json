@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(wslpath C:\\\\linkedinposts\\\\20260306\\\\corrigible-mcp-tools:*)",
+      "WebSearch"
+    ]
+  }
+}

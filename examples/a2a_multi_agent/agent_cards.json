@@ -1,0 +1,54 @@
+{
+  "agents": [
+    {
+      "name": "research-agent",
+      "description": "Searches enterprise knowledge base and returns results with confidence signals.",
+      "url": "https://research-agent.run.app",
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "knowledge-search",
+          "name": "Knowledge Search",
+          "description": "Search the knowledge graph. Returns results with confidence metadata (HIGH/MODERATE/LOW) so the requesting agent can make informed routing decisions."
+        }
+      ],
+      "extensions": {
+        "corrigible": {
+          "provides_confidence": true,
+          "supports_checkpoints": false,
+          "supports_circuit_breakers": true,
+          "max_consequence_level": "LOW",
+          "audit_trail_available": true
+        }
+      }
+    },
+    {
+      "name": "synthesis-agent",
+      "description": "Synthesizes research results into actionable summaries. Routes based on confidence from upstream agents.",
+      "url": "https://synthesis-agent.run.app",
+      "capabilities": {
+        "streaming": true,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "synthesize",
+          "name": "Synthesize Research",
+          "description": "Takes research results with confidence metadata and produces a synthesis. HIGH confidence results are synthesized directly. LOW confidence triggers re-search or human escalation."
+        }
+      ],
+      "extensions": {
+        "corrigible": {
+          "provides_confidence": true,
+          "supports_checkpoints": true,
+          "supports_circuit_breakers": false,
+          "max_consequence_level": "MEDIUM",
+          "audit_trail_available": true
+        }
+      }
+    }
+  ]
+}
