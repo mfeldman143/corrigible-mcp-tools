@@ -1,0 +1,93 @@
+# MCP Toolbox for Databases configuration
+# Demonstrates corrigible tool patterns alongside standard MCP tools.
+#
+# This config works with:
+#   - Google MCP Toolbox for Databases (googleapis/genai-toolbox)
+#   - Deploy on Cloud Run alongside corrigible-mcp-tools wrappers
+#
+# Usage:
+#   ./toolbox --tools_file tools.yaml
+#   # Then connect from Claude Desktop, Cursor, Gemini CLI, etc.
+
+sources:
+  rag-bigquery:
+    kind: bigquery
+    project: my-ai-00003
+    location: us-central1
+
+tools:
+  search-propositions:
+    kind: bigquery-sql
+    source: rag-bigquery
+    description: >
+      Search the knowledge graph for propositions matching a semantic query.
+      Returns results with relevance scores. Use confidence.level to decide
+      whether to present results directly or synthesize further.
+    parameters:
+      - name: query
+        type: string
+        description: The search query.
+      - name: limit
+        type: integer
+        description: Max results to return.
+    statement: >
+      SELECT p.proposition_id, p.text, p.confidence_score,
+             p.corroboration_count, p.last_corroborated_at
+      FROM `rag_dataset.propositions_native` p
+      WHERE p.text IS NOT NULL
+      ORDER BY p.confidence_score DESC
+      LIMIT @limit;
+
+  classify-proposition:
+    kind: bigquery-sql
+    source: rag-bigquery
+    description: >
+      Check if a proposition contradicts existing knowledge.
+      IMPORTANT: If this returns classification=CONTRADICTION_CANDIDATE,
+      the pipeline MUST halt and escalate. Do not auto-resolve.
+    parameters:
+      - name: incoming_text
+        type: string
+        description: The proposition text to classify.
+      - name: similarity_threshold
+        type: float
+        description: Cosine similarity below this = potential contradiction.
+    statement: >
+      SELECT p.proposition_id, p.text,
+             ML.DISTANCE(p.embedding, @incoming_embedding, 'COSINE') as similarity,
+             CASE
+               WHEN ML.DISTANCE(p.embedding, @incoming_embedding, 'COSINE') < @similarity_threshold
+               THEN 'CONTRADICTION_CANDIDATE'
+               ELSE 'COMPATIBLE'
+             END as classification
+      FROM `rag_dataset.propositions_native` p
+      WHERE p.embedding IS NOT NULL
+      ORDER BY similarity ASC
+      LIMIT 5;
+
+  get-query-cascade-stage:
+    kind: bigquery-sql
+    source: rag-bigquery
+    description: >
+      Determine the appropriate query cascade stage for a given query.
+      Stage 0: direct bypass (exact match). Stage 1: SQL/GQL.
+      Stage 2: hybrid vector. Stage 3: full LLM synthesis.
+      Returns the stage number and rationale.
+    parameters:
+      - name: query
+        type: string
+        description: The user query to route.
+    statement: >
+      SELECT
+        CASE
+          WHEN EXISTS(SELECT 1 FROM `rag_dataset.propositions_native`
+                      WHERE text = @query) THEN 0
+          ELSE 2
+        END as recommended_stage,
+        'Routing based on exact match availability' as rationale;
+
+toolsets:
+  corrigible-rag:
+    - search-propositions
+    - classify-proposition
+    - get-query-cascade-stage
