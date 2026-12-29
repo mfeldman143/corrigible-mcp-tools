@@ -296,8 +296,8 @@ becomes lightweight workflow orchestration.
 The patterns are independent but designed to compose. When stacked,
 they create a rich signal chain:
 checkpoint gates the call
+→ audit logs the decision landscape, blocked calls included
 → circuit_breaker monitors for conflicts
-→ audit logs the decision landscape
 → confidence annotates the result
 → your tool does the work
 

@@ -24,11 +24,11 @@
 │  ┌─────────────┐  Invites human on big decisions │
 │  │ checkpoint   │                                 │
 │  └──────┬──────┘                                  │
-│  ┌──────▼──────┐  Surfaces conflicts              │
-│  │ circuit_brk  │                                 │
-│  └──────┬──────┘                                  │
 │  ┌──────▼──────┐  Remembers alternatives           │
 │  │ audit        │                                 │
+│  └──────┬──────┘                                  │
+│  ┌──────▼──────┐  Surfaces conflicts              │
+│  │ circuit_brk  │                                 │
 │  └──────┬──────┘                                  │
 │  ┌──────▼──────┐  Communicates confidence          │
 │  │ confidence   │                                 │
@@ -226,8 +226,8 @@ for composing Model Armor with corrigible wrappers.
 ```python
 @with_model_armor_check(armor_client)    # Content layer (Model Armor)
 @my_checkpoint(level=HIGH)               # Human gate
-@circuit_breaker(HALT_ON_CONTRADICTION)  # Conflict detection
 @audited(log_alternatives=True)          # Provenance
+@circuit_breaker(HALT_ON_CONTRADICTION)  # Conflict detection
 @with_confidence                         # Uncertainty signal
 async def my_tool(...):                  # Tool execution
     ...                                  # IAM enforces at infra level

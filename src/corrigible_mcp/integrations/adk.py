@@ -54,13 +54,14 @@ class CorrigibleTool:
     ):
         # Stack the corrigible decorators onto func
         wrapped = with_confidence(func, config=confidence_config)
-        wrapped = audited(wrapped, log_alternatives=log_alternatives)
 
         if halt_on_contradiction:
             wrapped = circuit_breaker(
                 wrapped,
                 policy=EscalationPolicy.HALT_ON_CONTRADICTION,
             )
+
+        wrapped = audited(wrapped, log_alternatives=log_alternatives)
 
         if consequence >= ConsequenceLevel.HIGH:
             wrapped = my_checkpoint(

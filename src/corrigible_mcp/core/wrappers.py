@@ -15,8 +15,8 @@ Usage:
 
 Execution order (outermost -> innermost):
     1. my_checkpoint  -- gate before execution
-    2. circuit_breaker   -- halt on conflict
-    3. audited           -- log everything
+    2. audited           -- log everything, blocked calls too
+    3. circuit_breaker   -- halt on conflict
     4. with_confidence   -- annotate result
     5. <your tool fn>    -- the actual work
 """
@@ -63,21 +63,13 @@ def corrigible(
     All four corrigibility patterns in one decorator.
 
     Order of application (outermost first):
-        checkpoint -> circuit_breaker -> audit -> confidence -> fn
+        checkpoint -> audit -> circuit_breaker -> confidence -> fn
     """
     def decorator(func: Callable) -> Callable:
         # Layer 4 (innermost): confidence
         wrapped = with_confidence(func, config=confidence_config)
 
-        # Layer 3: audit
-        wrapped = audited(
-            wrapped,
-            log_alternatives=log_alternatives,
-            log_result=log_result,
-            logger=audit_logger,
-        )
-
-        # Layer 2: circuit breaker
+        # Layer 3: circuit breaker
         cb_policy = (
             EscalationPolicy.HALT_ON_CONTRADICTION
             if halt_on_contradiction
@@ -90,6 +82,14 @@ def corrigible(
             recovery_timeout_s=recovery_timeout_s,
             contradiction_key=contradiction_key,
             contradiction_value=contradiction_value,
+        )
+
+        # Layer 2: audit, outside the breaker so that it sees blocked calls
+        wrapped = audited(
+            wrapped,
+            log_alternatives=log_alternatives,
+            log_result=log_result,
+            logger=audit_logger,
         )
 
         # Layer 1 (outermost): human checkpoint

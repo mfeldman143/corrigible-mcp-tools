@@ -40,7 +40,8 @@ class EscalationPolicy(str, Enum):
 
 class CircuitOpenError(Exception):
     """Raised when a tool call is blocked by an open circuit."""
-    def __init__(self, tool_name: str, reason: str, conflict_data: Any = None):
+    def __init__(self, tool_name: str, reason: str, conflict_data: Any = None, halted: Any = None):
+        self.halted = halted    # the circuit_state that this very call halted, for @audited
         self.tool_name = tool_name
         self.reason = reason
         self.conflict_data = conflict_data
@@ -207,6 +208,7 @@ def circuit_breaker(
                         tool_name,
                         f"CONTRADICTION_CANDIDATE detected — halting, not resolving.",
                         result,
+                        halted=cb_state,
                     )
 
             if config.policy == EscalationPolicy.LATENCY_THRESHOLD and _check_latency(elapsed):
@@ -253,6 +255,7 @@ def circuit_breaker(
                         tool_name,
                         "CONTRADICTION_CANDIDATE detected — halting.",
                         result,
+                        halted=cb_state,
                     )
             _record_success(result)
             if isinstance(result, dict):

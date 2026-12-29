@@ -33,7 +33,7 @@ def with_model_armor_check(
     Decorator: runs Model Armor sanitization BEFORE tool execution.
 
     Sits outside the corrigible stack:
-      model_armor_check -> checkpoint -> circuit_breaker -> audit -> confidence -> tool
+      model_armor_check -> checkpoint -> audit -> circuit_breaker -> confidence -> tool
 
     Usage:
         from google.cloud import modelarmor_v1
@@ -79,8 +79,8 @@ def with_model_armor_check(
 #
 # @with_model_armor_check(armor_client)    <- Content layer (Model Armor)
 # @my_checkpoint(level=HIGH)               <- Human gate
-# @circuit_breaker(HALT_ON_CONTRADICTION)  <- Conflict detection
 # @audited(log_alternatives=True)          <- Provenance
+# @circuit_breaker(HALT_ON_CONTRADICTION)  <- Conflict detection
 # @with_confidence                         <- Uncertainty signal
 # async def my_tool(...):                  <- Tool execution
 #     ...                                  <- IAM enforces at infra level
