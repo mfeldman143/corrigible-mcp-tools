@@ -128,8 +128,9 @@ def circuit_breaker(
             return True
 
         def _record_success(result: Any):
-            cb_state.state = CircuitState.CLOSED
-            cb_state.failure_count = 0
+            if cb_state.state != CircuitState.OPEN:     # a call that began before it opened does not close it
+                cb_state.state = CircuitState.CLOSED
+                cb_state.failure_count = 0
             cb_state.last_success_time = time.monotonic()
             cb_state.total_calls += 1
 
@@ -141,6 +142,12 @@ def circuit_breaker(
             if cb_state.failure_count >= config.failure_threshold:
                 cb_state.state = CircuitState.OPEN
                 cb_state.total_escalations += 1
+
+        def _halt():
+            """Open the circuit at once. It stays open for the recovery timeout."""
+            cb_state.state = CircuitState.OPEN
+            cb_state.last_failure_time = time.monotonic()
+            cb_state.total_escalations += 1
 
         def _check_contradiction(result: Any) -> bool:
             """For HALT_ON_CONTRADICTION: inspect result for conflict signal."""
@@ -195,8 +202,7 @@ def circuit_breaker(
             # --- Policy checks ---
             if config.policy == EscalationPolicy.HALT_ON_CONTRADICTION:
                 if _check_contradiction(result):
-                    cb_state.state = CircuitState.OPEN
-                    cb_state.total_escalations += 1
+                    _halt()
                     raise CircuitOpenError(
                         tool_name,
                         f"CONTRADICTION_CANDIDATE detected — halting, not resolving.",
@@ -243,8 +249,7 @@ def circuit_breaker(
 
             if config.policy == EscalationPolicy.HALT_ON_CONTRADICTION:
                 if _check_contradiction(result):
-                    cb_state.state = CircuitState.OPEN
-                    cb_state.total_escalations += 1
+                    _halt()
                     raise CircuitOpenError(
                         tool_name,
                         "CONTRADICTION_CANDIDATE detected — halting.",
