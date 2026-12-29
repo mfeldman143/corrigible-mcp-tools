@@ -17,8 +17,10 @@ import asyncio
 import functools
 import inspect
 import json
+import sys
 import time
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Callable, Optional
@@ -192,6 +194,27 @@ class CheckpointRejectedError(Exception):
         )
 
 
+@contextmanager
+def _event_loop():
+    """asyncio.run in two halves, so that the tool can run between the review and
+    the end of the loop: the end waits for a console prompt nobody answered."""
+    loop = asyncio.new_event_loop()
+    try:
+        yield loop
+    finally:
+        try:
+            left = asyncio.all_tasks(loop)
+            for task in left:
+                task.cancel()
+            if left:
+                loop.run_until_complete(asyncio.wait(left))
+            loop.run_until_complete(loop.shutdown_asyncgens())
+            limit = (300,) if sys.version_info >= (3, 12) else ()
+            loop.run_until_complete(loop.shutdown_default_executor(*limit))
+        finally:
+            loop.close()
+
+
 def my_checkpoint(
     fn: Optional[Callable] = None,
     *,
@@ -220,20 +243,9 @@ def my_checkpoint(
         tool_name = func.__qualname__
         desc = description or f"Execute {tool_name}"
 
-        @functools.wraps(func)
-        async def async_wrapper(*args, **kwargs):
-            if level <= ConsequenceLevel.LOW:
-                return await func(*args, **kwargs)
-
-            if level == ConsequenceLevel.MEDIUM:
-                # Log warning but proceed
-                import logging
-                logging.getLogger("corrigible_mcp.checkpoint").warning(
-                    f"MEDIUM consequence tool call: {tool_name} args={kwargs}"
-                )
-                return await func(*args, **kwargs)
-
-            # HIGH: full checkpoint
+        async def _review(args: tuple, kwargs: dict) -> Optional[dict]:
+            """Ask for approval. Returns None if the tool may run (kwargs then hold
+            the reviewer's changes), else what the caller gets instead."""
             target_handler = handler or _default_handler
 
             # Build sanitized args summary
@@ -267,10 +279,27 @@ def my_checkpoint(
                     "reason": decision.reason,
                 }
 
-            # Approved — execute with potentially modified args
             if decision.modified_args:
                 kwargs.update(decision.modified_args)
+            return None
 
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            if level <= ConsequenceLevel.LOW:
+                return await func(*args, **kwargs)
+
+            if level == ConsequenceLevel.MEDIUM:
+                # Log warning but proceed
+                import logging
+                logging.getLogger("corrigible_mcp.checkpoint").warning(
+                    f"MEDIUM consequence tool call: {tool_name} args={kwargs}"
+                )
+                return await func(*args, **kwargs)
+
+            # HIGH: full checkpoint
+            rejection = await _review(args, kwargs)
+            if rejection is not None:
+                return rejection
             return await func(*args, **kwargs)
 
         @functools.wraps(func)
@@ -283,9 +312,10 @@ def my_checkpoint(
                     f"MEDIUM consequence: {tool_name}"
                 )
                 return func(*args, **kwargs)
-            # HIGH consequence in sync context — run async handler
-            import asyncio
-            return asyncio.run(async_wrapper(*args, **kwargs))
+            # HIGH consequence in sync context — only the review is async, not the tool
+            with _event_loop() as loop:
+                rejection = loop.run_until_complete(_review(args, kwargs))
+                return func(*args, **kwargs) if rejection is None else rejection
 
         if inspect.iscoroutinefunction(func):
             return async_wrapper

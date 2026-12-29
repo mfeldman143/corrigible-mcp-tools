@@ -18,12 +18,15 @@ from __future__ import annotations
 import time
 import uuid
 import json
+import logging
 import functools
 import inspect
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Protocol
+
+from corrigible_mcp.core.circuit_breaker import CircuitBreakerState, CircuitOpenError
 
 
 @dataclass
@@ -160,6 +163,9 @@ def audited(
     """
     Decorator: logs full provenance for every tool call.
 
+    Put it outside @circuit_breaker: then calls that an open circuit blocks are
+    logged as well, and each entry records the state of the circuit.
+
     Usage:
         @audited(log_alternatives=True)
         async def route_query(query: str, stage: int) -> dict:
@@ -176,8 +182,18 @@ def audited(
     """
     def decorator(func: Callable) -> Callable:
         tool_name = func.__qualname__
+        # Set by @circuit_breaker, if that is one of the layers inside this one
+        breaker = getattr(func, "circuit_state", None)
 
-        async def _do_audit(args, kwargs, result, elapsed, success, error=None):
+        def _state() -> Optional[str]:
+            return breaker.state.value if isinstance(breaker, CircuitBreakerState) else None
+
+        def _conflict(error: Exception) -> Any:
+            """The result of this call, if it is the one that halted this tool's circuit."""
+            own = isinstance(error, CircuitOpenError) and breaker is not None and error.halted is breaker
+            return error.conflict_data if own else None
+
+        async def _do_audit(state, args, kwargs, result, elapsed, success, error=None):
             target_logger = logger or _default_logger
 
             # Extract audit metadata from result if present
@@ -189,8 +205,9 @@ def audited(
             clean_result = result
 
             if isinstance(result, dict):
-                if log_alternatives and "_alternatives" in result:
-                    for alt in result.pop("_alternatives", []):
+                considered = result.pop("_alternatives", [])
+                if log_alternatives:
+                    for alt in considered:
                         alternatives.append(AuditAlternative(
                             method=alt.get("method", ""),
                             reason_rejected=alt.get("reason_rejected", ""),
@@ -205,6 +222,7 @@ def audited(
                     confidence_score = result["confidence"].get("score")
                 if "_circuit" in result and isinstance(result["_circuit"], dict):
                     circuit_state = result["_circuit"].get("state")
+            circuit_state = state or circuit_state
 
             entry = AuditEntry(
                 entry_id=str(uuid.uuid4()),
@@ -225,17 +243,31 @@ def audited(
 
             await target_logger.log(entry)
 
+        async def _write(*args, **kwargs):
+            """The tool has run by now. If its entry cannot be written, that is
+            reported here and does not change what the caller gets."""
+            try:
+                await _do_audit(*args, **kwargs)
+            except Exception:
+                logging.getLogger("corrigible_mcp.audit").exception(
+                    "Audit entry for %s was not written", tool_name
+                )
+
+        def _audit(*args, **kwargs):
+            """Notes the state of the circuit now: the entry may be written later."""
+            return _write(_state(), *args, **kwargs)
+
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
             t0 = time.monotonic()
             try:
                 result = await func(*args, **kwargs)
                 elapsed = (time.monotonic() - t0) * 1000
-                await _do_audit(args, kwargs, result, elapsed, success=True)
+                await _audit(args, kwargs, result, elapsed, success=True)
                 return result
             except Exception as e:
                 elapsed = (time.monotonic() - t0) * 1000
-                await _do_audit(args, kwargs, None, elapsed, success=False, error=e)
+                await _audit(args, kwargs, _conflict(e), elapsed, success=False, error=e)
                 raise
 
         @functools.wraps(func)
@@ -247,18 +279,18 @@ def audited(
                 import asyncio
                 try:
                     loop = asyncio.get_running_loop()
-                    loop.create_task(_do_audit(args, kwargs, result, elapsed, True))
+                    loop.create_task(_audit(args, kwargs, result, elapsed, True))
                 except RuntimeError:
-                    asyncio.run(_do_audit(args, kwargs, result, elapsed, True))
+                    asyncio.run(_audit(args, kwargs, result, elapsed, True))
                 return result
             except Exception as e:
                 elapsed = (time.monotonic() - t0) * 1000
                 import asyncio
                 try:
                     loop = asyncio.get_running_loop()
-                    loop.create_task(_do_audit(args, kwargs, None, elapsed, False, e))
+                    loop.create_task(_audit(args, kwargs, _conflict(e), elapsed, False, e))
                 except RuntimeError:
-                    asyncio.run(_do_audit(args, kwargs, None, elapsed, False, e))
+                    asyncio.run(_audit(args, kwargs, _conflict(e), elapsed, False, e))
                 raise
 
         if inspect.iscoroutinefunction(func):

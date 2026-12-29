@@ -56,3 +56,22 @@ async def test_router_unknown_tool_raises():
     router = CorrigibleToolRouter(tools=[])
     with pytest.raises(ValueError, match="Unknown tool"):
         await router.dispatch("nonexistent", query="test")
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_call_of_an_adk_tool_is_audited(monkeypatch):
+    import sys
+
+    from corrigible_mcp import CircuitOpenError, InMemoryAuditLogger
+
+    logger = InMemoryAuditLogger()
+    monkeypatch.setattr(sys.modules["corrigible_mcp.core.audit"], "_default_logger", logger)
+
+    async def classify() -> dict:
+        return {"classification": "CONTRADICTION_CANDIDATE"}
+
+    tool = CorrigibleTool(name="classify", func=classify, halt_on_contradiction=True)
+    for _ in range(2):
+        with pytest.raises(CircuitOpenError):
+            await tool.func()
+    assert [(e.success, e.circuit_state) for e in logger.entries] == [(False, "OPEN"), (False, "OPEN")]
