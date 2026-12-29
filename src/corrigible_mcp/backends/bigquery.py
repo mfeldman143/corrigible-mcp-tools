@@ -61,14 +61,19 @@ class BigQueryAuditLogger(AuditLogger):
             raise RuntimeError(f"BigQuery audit insert failed: {errors}")
 
     async def query(self, tool_name: Optional[str] = None, limit: int = 100) -> list[AuditEntry]:
+        from google.cloud import bigquery
+
         client = self._get_client()
-        where = f"WHERE tool_name = '{tool_name}'" if tool_name else ""
+        # Values go as parameters, never into the text: a tool name may come from outside
+        where = "WHERE tool_name = @tool_name" if tool_name else ""
+        values = [bigquery.ScalarQueryParameter("tool_name", "STRING", tool_name)] if tool_name else []
         sql = f"""
             SELECT * FROM `{self.table_ref}`
             {where}
             ORDER BY timestamp DESC
-            LIMIT {limit}
+            LIMIT {int(limit)}
         """
-        results = client.query(sql).result()
+        config = bigquery.QueryJobConfig(query_parameters=values)
+        results = client.query(sql, job_config=config).result()
         # Simplified — production code would hydrate full AuditEntry objects
         return [dict(row) for row in results]
