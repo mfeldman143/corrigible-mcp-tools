@@ -209,16 +209,15 @@ def circuit_breaker(
                         result,
                     )
 
-            if config.policy == EscalationPolicy.LATENCY_THRESHOLD:
-                if _check_latency(elapsed):
-                    _record_failure()
-                    if cb_state.state == CircuitState.OPEN:
-                        raise CircuitOpenError(
-                            tool_name,
-                            f"Latency {elapsed:.0f}ms exceeds {config.latency_threshold_ms}ms",
-                        )
-
-            _record_success(result)
+            if config.policy == EscalationPolicy.LATENCY_THRESHOLD and _check_latency(elapsed):
+                _record_failure()
+                if cb_state.state == CircuitState.OPEN:
+                    raise CircuitOpenError(
+                        tool_name,
+                        f"Latency {elapsed:.0f}ms exceeds {config.latency_threshold_ms}ms",
+                    )
+            else:
+                _record_success(result)
 
             # Annotate result with circuit health
             if isinstance(result, dict):

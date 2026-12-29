@@ -159,3 +159,31 @@ async def test_a_call_that_was_already_running_does_not_close_the_circuit(clock)
         await classify("next")
     clock.now += 60                                         # but the first call after the timeout does
     assert (await classify("slow"))["_circuit"]["state"] == "CLOSED"
+
+
+@pytest.mark.asyncio
+async def test_slow_calls_in_a_row_open_the_circuit(clock):
+    def work(seconds: float) -> dict:
+        clock.now += seconds
+        return {"took": seconds}
+
+    tool = tool_of("async", work, policy=EscalationPolicy.LATENCY_THRESHOLD, threshold=1.0, failure_threshold=3)
+    first, second = await tool(2), await tool(2)
+    assert [r["_circuit"]["failure_count"] for r in (first, second)] == [1, 2]
+    assert (await tool(0.5))["_circuit"]["failure_count"] == 0          # a fast call starts the count again
+    await tool(2)
+    await tool(2)
+    with pytest.raises(CircuitOpenError, match="Latency 2000ms"):
+        await tool(2)
+    assert tool.circuit_state.state == CircuitState.OPEN
+    assert tool.circuit_state.total_calls == 6                          # each call counts once
+
+
+@pytest.mark.asyncio
+async def test_a_slow_call_is_no_failure_under_another_policy(clock):
+    def work() -> dict:
+        clock.now += 3600
+        return {}
+
+    tool = tool_of("async", work, failure_threshold=1)
+    assert (await tool())["_circuit"] == {"state": "CLOSED", "failure_count": 0, "elapsed_ms": 3_600_000.0}
