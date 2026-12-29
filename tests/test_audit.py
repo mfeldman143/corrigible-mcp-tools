@@ -58,3 +58,48 @@ async def test_audit_captures_args(audit_logger):
     entries = await audit_logger.query()
     assert "specific query text" in str(entries[0].args_summary)
 
+
+# --- a logger that fails ---
+
+class BrokenLogger(InMemoryAuditLogger):
+    async def log(self, entry):
+        await super().log(entry)
+        raise ConnectionError("audit store down")
+
+
+@pytest.mark.asyncio
+async def test_failing_logger_does_not_change_an_async_call(caplog):
+    logger = BrokenLogger()
+
+    @audited(logger=logger)
+    async def write() -> str:
+        return "written"
+
+    @audited(logger=logger)
+    async def fail() -> str:
+        raise ValueError("the tool's own error")
+
+    assert await write() == "written"
+    assert [e.success for e in logger.entries] == [True]    # and it is not logged again as a failure
+    with pytest.raises(ValueError, match="the tool's own error"):
+        await fail()
+    lost = [r for r in caplog.records if r.name == "corrigible_mcp.audit"]
+    assert len(lost) == 2 and "write" in lost[0].getMessage() and "audit store down" in str(lost[0].exc_info[1])
+
+
+def test_failing_logger_does_not_change_a_sync_call(caplog):
+    logger = BrokenLogger()
+
+    @audited(logger=logger)
+    def write() -> str:
+        return "written"
+
+    @audited(logger=logger)
+    def fail() -> str:
+        raise ValueError("the tool's own error")
+
+    assert write() == "written"
+    assert [e.success for e in logger.entries] == [True]
+    with pytest.raises(ValueError, match="the tool's own error"):
+        fail()
+    assert [r.levelname for r in caplog.records if r.name == "corrigible_mcp.audit"] == ["ERROR", "ERROR"]
