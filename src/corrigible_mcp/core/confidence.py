@@ -14,6 +14,7 @@ The confidence score is computed from tool-specific heuristics:
 
 from __future__ import annotations
 
+import copy
 import time
 import functools
 import inspect
@@ -146,6 +147,18 @@ def compute_confidence(
     )
 
 
+# What a tool tells @audited. It goes beside the result, where the layer outside looks for it.
+_AUDIT_NOTES = ("_alternatives", "_chosen_method", "_choice_rationale")
+
+
+def _own(raw: dict) -> dict:
+    """A copy to take the signals out of: the tool may return the same dict again."""
+    try:
+        return copy.copy(raw)
+    except Exception:       # some dict types cannot be copied, and the tool has run
+        return raw
+
+
 def with_confidence(
     fn: Optional[Callable] = None,
     *,
@@ -174,6 +187,9 @@ def with_confidence(
 
     If the function returns a dict with "relevance_scores" or "fallback_used",
     those are consumed by the confidence computation and stripped from output.
+
+    What the tool tells @audited ("_alternatives", "_chosen_method",
+    "_choice_rationale") is put beside "result", so put @audited outside.
     """
     cfg = config or ConfidenceConfig()
 
@@ -192,11 +208,14 @@ def with_confidence(
             # Extract optional signals from result
             fallback = False
             rel_scores = None
+            notes = {}
             result = raw
 
             if isinstance(raw, dict):
+                raw = result = _own(raw)
                 fallback = raw.pop("_fallback_used", False)
                 rel_scores = raw.pop("_relevance_scores", None)
+                notes = {key: raw.pop(key) for key in _AUDIT_NOTES if key in raw}
                 # If there's a "result" key, unwrap it
                 if "result" in raw and len(raw) == 1:
                     result = raw["result"]
@@ -212,6 +231,7 @@ def with_confidence(
             return {
                 "result": result,
                 "confidence": signal.to_dict(),
+                **notes,
             }
 
         @functools.wraps(func)
@@ -226,11 +246,14 @@ def with_confidence(
 
             fallback = False
             rel_scores = None
+            notes = {}
             result = raw
 
             if isinstance(raw, dict):
+                raw = result = _own(raw)
                 fallback = raw.pop("_fallback_used", False)
                 rel_scores = raw.pop("_relevance_scores", None)
+                notes = {key: raw.pop(key) for key in _AUDIT_NOTES if key in raw}
                 if "result" in raw and len(raw) == 1:
                     result = raw["result"]
 
@@ -238,7 +261,7 @@ def with_confidence(
                 result=result, config=cfg, elapsed_ms=elapsed,
                 fallback_used=fallback, relevance_scores=rel_scores,
             )
-            return {"result": result, "confidence": signal.to_dict()}
+            return {"result": result, "confidence": signal.to_dict(), **notes}
 
         if inspect.iscoroutinefunction(func):
             return async_wrapper

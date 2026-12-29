@@ -190,8 +190,9 @@ def audited(
             clean_result = result
 
             if isinstance(result, dict):
-                if log_alternatives and "_alternatives" in result:
-                    for alt in result.pop("_alternatives", []):
+                considered = result.pop("_alternatives", [])
+                if log_alternatives:
+                    for alt in considered:
                         alternatives.append(AuditAlternative(
                             method=alt.get("method", ""),
                             reason_rejected=alt.get("reason_rejected", ""),
