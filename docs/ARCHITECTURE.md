@@ -224,7 +224,8 @@ for composing Model Armor with corrigible wrappers.
 ### Defense-in-Depth Composition
 
 ```python
-@with_model_armor_check(armor_client)    # Content layer (Model Armor)
+@with_model_armor_check(armor_client,    # Content layer (Model Armor)
+                        template_name=TEMPLATE)
 @my_checkpoint(level=HIGH)               # Human gate
 @audited(log_alternatives=True)          # Provenance
 @circuit_breaker(HALT_ON_CONTRADICTION)  # Conflict detection
